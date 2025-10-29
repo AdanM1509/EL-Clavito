@@ -1,0 +1,442 @@
+import React, { useState, useEffect } from 'react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
+import { Package, ShoppingCart, TrendingUp, AlertCircle, DollarSign, Users, Search, Plus, Edit, Trash2 } from 'lucide-react';
+
+const ElClavitoDashboard = () => {
+  const [activeTab, setActiveTab] = useState('overview');
+  const [products, setProducts] = useState([
+    { id: 1, name: 'Martillo', category: 'Herramientas', stock: 45, price: 250, minStock: 10 },
+    { id: 2, name: 'Clavos 2"', category: 'Ferretería', stock: 500, price: 15, minStock: 100 },
+    { id: 3, name: 'Pintura Blanca', category: 'Pintura', stock: 8, price: 350, minStock: 15 },
+    { id: 4, name: 'Tornillos', category: 'Ferretería', stock: 750, price: 12, minStock: 200 },
+    { id: 5, name: 'Taladro', category: 'Herramientas', stock: 12, price: 1200, minStock: 5 },
+    { id: 6, name: 'Cemento 50kg', category: 'Construcción', stock: 35, price: 180, minStock: 20 },
+  ]);
+
+  const [sales, setSales] = useState([
+    { month: 'Ene', ventas: 45000, productos: 120 },
+    { month: 'Feb', ventas: 52000, productos: 145 },
+    { month: 'Mar', ventas: 48000, productos: 130 },
+    { month: 'Abr', ventas: 61000, productos: 165 },
+    { month: 'May', ventas: 55000, productos: 150 },
+    { month: 'Jun', ventas: 67000, productos: 180 },
+  ]);
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '', category: '', stock: '', price: '', minStock: ''
+  });
+
+  const categoryData = [
+    { name: 'Herramientas', value: 30, color: '#3b82f6' },
+    { name: 'Ferretería', value: 25, color: '#10b981' },
+    { name: 'Pintura', value: 20, color: '#f59e0b' },
+    { name: 'Construcción', value: 25, color: '#ef4444' },
+  ];
+
+  const lowStockProducts = products.filter(p => p.stock < p.minStock);
+  const totalInventoryValue = products.reduce((sum, p) => sum + (p.stock * p.price), 0);
+
+  const handleAddProduct = () => {
+    if (formData.name && formData.category && formData.stock && formData.price) {
+      const newProduct = {
+        id: products.length + 1,
+        name: formData.name,
+        category: formData.category,
+        stock: parseInt(formData.stock),
+        price: parseFloat(formData.price),
+        minStock: parseInt(formData.minStock) || 10
+      };
+      setProducts([...products, newProduct]);
+      setFormData({ name: '', category: '', stock: '', price: '', minStock: '' });
+      setShowForm(false);
+    }
+  };
+
+  const handleEditProduct = (product) => {
+    setEditingProduct(product.id);
+    setFormData({
+      name: product.name,
+      category: product.category,
+      stock: product.stock.toString(),
+      price: product.price.toString(),
+      minStock: product.minStock.toString()
+    });
+    setShowForm(true);
+  };
+
+  const handleUpdateProduct = () => {
+    setProducts(products.map(p => 
+      p.id === editingProduct 
+        ? { ...p, ...formData, stock: parseInt(formData.stock), price: parseFloat(formData.price), minStock: parseInt(formData.minStock) }
+        : p
+    ));
+    setEditingProduct(null);
+    setFormData({ name: '', category: '', stock: '', price: '', minStock: '' });
+    setShowForm(false);
+  };
+
+  const handleDeleteProduct = (id) => {
+    setProducts(products.filter(p => p.id !== id));
+  };
+
+  const filteredProducts = products.filter(p => 
+    p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    p.category.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-amber-100">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-orange-600 to-amber-600 text-white shadow-lg">
+        <div className="max-w-7xl mx-auto px-6 py-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="bg-white p-3 rounded-lg">
+                <Package className="w-8 h-8 text-orange-600" />
+              </div>
+              <div>
+                <h1 className="text-3xl font-bold">El Clavito</h1>
+                <p className="text-orange-100">Dashboard de Ferretería</p>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="text-sm text-orange-100">Octubre 2025</p>
+              <p className="text-2xl font-bold">${totalInventoryValue.toLocaleString()}</p>
+              <p className="text-xs text-orange-100">Valor total inventario</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <div className="bg-white shadow-md">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="flex space-x-8">
+            {['overview', 'products', 'sales'].map(tab => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`py-4 px-2 border-b-2 font-medium transition-colors ${
+                  activeTab === tab
+                    ? 'border-orange-600 text-orange-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                {tab === 'overview' ? 'Resumen' : tab === 'products' ? 'Productos' : 'Ventas'}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-6 py-8">
+        {/* Overview Tab */}
+        {activeTab === 'overview' && (
+          <div className="space-y-6">
+            {/* Stats Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+              <div className="bg-white rounded-xl shadow-md p-6 border-l-4 border-blue-500">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-500 text-sm">Total Productos</p>
+                    <p className="text-3xl font-bold text-gray-800">{products.length}</p>
+                  </div>
+                  <Package className="w-12 h-12 text-blue-500 opacity-80" />
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl shadow-md p-6 border-l-4 border-green-500">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-500 text-sm">Ventas del Mes</p>
+                    <p className="text-3xl font-bold text-gray-800">${sales[sales.length - 1].ventas.toLocaleString()}</p>
+                  </div>
+                  <DollarSign className="w-12 h-12 text-green-500 opacity-80" />
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl shadow-md p-6 border-l-4 border-orange-500">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-500 text-sm">Items Vendidos</p>
+                    <p className="text-3xl font-bold text-gray-800">{sales[sales.length - 1].productos}</p>
+                  </div>
+                  <ShoppingCart className="w-12 h-12 text-orange-500 opacity-80" />
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl shadow-md p-6 border-l-4 border-red-500">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-500 text-sm">Stock Bajo</p>
+                    <p className="text-3xl font-bold text-gray-800">{lowStockProducts.length}</p>
+                  </div>
+                  <AlertCircle className="w-12 h-12 text-red-500 opacity-80" />
+                </div>
+              </div>
+            </div>
+
+            {/* Low Stock Alert */}
+            {lowStockProducts.length > 0 && (
+              <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg">
+                <div className="flex items-start">
+                  <AlertCircle className="w-6 h-6 text-red-500 mr-3 flex-shrink-0 mt-1" />
+                  <div>
+                    <h3 className="font-bold text-red-800 mb-2">⚠️ Productos con Stock Bajo</h3>
+                    <div className="space-y-1">
+                      {lowStockProducts.map(p => (
+                        <p key={p.id} className="text-red-700 text-sm">
+                          <strong>{p.name}</strong> - Stock: {p.stock} (Mínimo: {p.minStock})
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Charts */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="bg-white rounded-xl shadow-md p-6">
+                <h3 className="text-lg font-bold text-gray-800 mb-4">Ventas por Mes</h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <LineChart data={sales}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="month" />
+                    <YAxis />
+                    <Tooltip />
+                    <Legend />
+                    <Line type="monotone" dataKey="ventas" stroke="#f97316" strokeWidth={3} name="Ventas ($)" />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div className="bg-white rounded-xl shadow-md p-6">
+                <h3 className="text-lg font-bold text-gray-800 mb-4">Distribución por Categoría</h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={categoryData}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={false}
+                      label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                      outerRadius={100}
+                      fill="#8884d8"
+                      dataKey="value"
+                    >
+                      {categoryData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Products Tab */}
+        {activeTab === 'products' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div className="relative flex-1 max-w-md">
+                <Search className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="Buscar productos..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                />
+              </div>
+              <button
+                onClick={() => {
+                  setShowForm(!showForm);
+                  setEditingProduct(null);
+                  setFormData({ name: '', category: '', stock: '', price: '', minStock: '' });
+                }}
+                className="bg-orange-600 text-white px-6 py-2 rounded-lg hover:bg-orange-700 transition-colors flex items-center space-x-2"
+              >
+                <Plus className="w-5 h-5" />
+                <span>Agregar Producto</span>
+              </button>
+            </div>
+
+            {/* Product Form */}
+            {showForm && (
+              <div className="bg-white rounded-xl shadow-md p-6">
+                <h3 className="text-lg font-bold text-gray-800 mb-4">
+                  {editingProduct ? 'Editar Producto' : 'Nuevo Producto'}
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <input
+                    type="text"
+                    placeholder="Nombre del producto"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Categoría"
+                    value={formData.category}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                  />
+                  <input
+                    type="number"
+                    placeholder="Stock"
+                    value={formData.stock}
+                    onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
+                    className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                  />
+                  <input
+                    type="number"
+                    placeholder="Precio"
+                    value={formData.price}
+                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                    className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                  />
+                  <input
+                    type="number"
+                    placeholder="Stock mínimo"
+                    value={formData.minStock}
+                    onChange={(e) => setFormData({ ...formData, minStock: e.target.value })}
+                    className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                  />
+                  <button
+                    onClick={editingProduct ? handleUpdateProduct : handleAddProduct}
+                    className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition-colors"
+                  >
+                    {editingProduct ? 'Actualizar' : 'Guardar'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Products Table */}
+            <div className="bg-white rounded-xl shadow-md overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-gradient-to-r from-orange-600 to-amber-600 text-white">
+                    <tr>
+                      <th className="px-6 py-4 text-left">Producto</th>
+                      <th className="px-6 py-4 text-left">Categoría</th>
+                      <th className="px-6 py-4 text-center">Stock</th>
+                      <th className="px-6 py-4 text-right">Precio</th>
+                      <th className="px-6 py-4 text-right">Valor Total</th>
+                      <th className="px-6 py-4 text-center">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {filteredProducts.map((product) => (
+                      <tr key={product.id} className="hover:bg-orange-50 transition-colors">
+                        <td className="px-6 py-4 font-medium text-gray-900">{product.name}</td>
+                        <td className="px-6 py-4 text-gray-600">{product.category}</td>
+                        <td className="px-6 py-4 text-center">
+                          <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                            product.stock < product.minStock 
+                              ? 'bg-red-100 text-red-800' 
+                              : 'bg-green-100 text-green-800'
+                          }`}>
+                            {product.stock}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-right text-gray-900">${product.price}</td>
+                        <td className="px-6 py-4 text-right font-medium text-gray-900">
+                          ${(product.stock * product.price).toLocaleString()}
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex justify-center space-x-2">
+                            <button
+                              onClick={() => handleEditProduct(product)}
+                              className="text-blue-600 hover:text-blue-800 p-2 hover:bg-blue-50 rounded transition-colors"
+                            >
+                              <Edit className="w-5 h-5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteProduct(product.id)}
+                              className="text-red-600 hover:text-red-800 p-2 hover:bg-red-50 rounded transition-colors"
+                            >
+                              <Trash2 className="w-5 h-5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Sales Tab */}
+        {activeTab === 'sales' && (
+          <div className="space-y-6">
+            <div className="bg-white rounded-xl shadow-md p-6">
+              <h3 className="text-lg font-bold text-gray-800 mb-4">Ventas Mensuales - 2025</h3>
+              <ResponsiveContainer width="100%" height={400}>
+                <BarChart data={sales}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Bar dataKey="ventas" fill="#f97316" name="Ventas ($)" />
+                  <Bar dataKey="productos" fill="#3b82f6" name="Productos Vendidos" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="bg-white rounded-xl shadow-md p-6">
+                <h3 className="text-lg font-bold text-gray-800 mb-4">Estadísticas</h3>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center p-3 bg-orange-50 rounded-lg">
+                    <span className="text-gray-700">Venta Promedio</span>
+                    <span className="font-bold text-orange-600">
+                      ${(sales.reduce((a, b) => a + b.ventas, 0) / sales.length).toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
+                    <span className="text-gray-700">Total Vendido</span>
+                    <span className="font-bold text-blue-600">
+                      ${sales.reduce((a, b) => a + b.ventas, 0).toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center p-3 bg-green-50 rounded-lg">
+                    <span className="text-gray-700">Productos Totales</span>
+                    <span className="font-bold text-green-600">
+                      {sales.reduce((a, b) => a + b.productos, 0)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl shadow-md p-6">
+                <h3 className="text-lg font-bold text-gray-800 mb-4">Tendencia</h3>
+                <ResponsiveContainer width="100%" height={200}>
+                  <LineChart data={sales}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="month" />
+                    <YAxis />
+                    <Tooltip />
+                    <Line type="monotone" dataKey="productos" stroke="#3b82f6" strokeWidth={2} name="Productos" />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default ElClavitoDashboard;
